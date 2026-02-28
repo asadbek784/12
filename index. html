@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>MathSolver Pro</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;700;800&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0f0f0f;--bg2:#161616;--surface:#1c1c1c;--surface2:#242424;
+  --border:#2c2c2c;--green:#4ade80;--green2:#22c55e;--green3:#16a34a;
+  --text:#f4f4f4;--muted:#777;--hot:#ef4444;--blue:#60a5fa;
+  --yellow:#fbbf24;--purple:#a78bfa;--r:16px;
+}
+html,body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.4)}50%{box-shadow:0 0 0 8px rgba(74,222,128,0)}}
+.screen{display:none;flex-direction:column;min-height:100vh;padding-bottom:40px;}
+.screen.active{display:flex;animation:fadeUp .3s ease;}
+.navbar{display:flex;align-items:center;gap:12px;padding:16px 18px 12px;position:sticky;top:0;z-index:99;background:rgba(15,15,15,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);}
+.back-btn{width:36px;height:36px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0;transition:all .2s;}
+.back-btn:active{background:var(--surface2);transform:scale(.92);}
+.nav-title{font-size:18px;font-weight:800;}
+.nav-icon{font-family:'JetBrains Mono',monospace;margin-right:6px;}
+/* HOME */
+.home-hero{padding:36px 20px 24px;text-align:center;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(74,222,128,.08),transparent 70%);}
+.home-logo{width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,var(--green2),var(--green3));display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 14px;box-shadow:0 8px 32px rgba(34,197,94,.3);animation:pulse 2.5s infinite;}
+.home-title{font-size:30px;font-weight:800;letter-spacing:-1px;background:linear-gradient(135deg,var(--green) 0%,#a3e635 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:5px;}
+.home-sub{color:var(--muted);font-size:13px;}
+/* GRID */
+.modules-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px;}
+.card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:24px 14px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;position:relative;transition:all .2s;-webkit-tap-highlight-color:transparent;}
+.card:active{transform:scale(.95);}
+.card-icon{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;line-height:1;}
+.card-label{font-size:12px;font-weight:700;color:#bbb;text-align:center;line-height:1.3;}
+.hot-badge{position:absolute;top:-9px;right:-7px;background:var(--hot);color:#fff;font-size:9px;font-weight:800;padding:3px 7px;border-radius:20px;}
+.new-badge{position:absolute;top:-9px;right:-7px;background:var(--blue);color:#fff;font-size:9px;font-weight:800;padding:3px 7px;border-radius:20px;}
+.c-green .card-icon{color:var(--green);}
+.c-blue .card-icon{color:var(--blue);}
+.c-yellow .card-icon{color:var(--yellow);}
+.c-purple .card-icon{color:var(--purple);}
+.c-red .card-icon{color:#f87171;}
+.c-pink .card-icon{color:#f472b6;}
+/* BUTTON */
+.btn-main{margin:4px 16px 0;background:linear-gradient(135deg,var(--green2),var(--green3));color:#fff;border:none;border-radius:100px;padding:18px 0;font-size:14px;font-weight:800;letter-spacing:2px;text-transform:uppercase;cursor:pointer;width:calc(100% - 32px);box-shadow:0 6px 28px rgba(34,197,94,.35);transition:all .2s;}
+.btn-main:active{transform:scale(.97);}
+.inner-content{padding:20px 18px 0;flex:1;}
+label{font-size:11px;color:var(--muted);margin-bottom:6px;display:block;letter-spacing:.5px;text-transform:uppercase;}
+input,select{width:100%;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:15px;padding:12px 14px;outline:none;transition:border-color .2s;margin-bottom:12px;-webkit-appearance:none;}
+input:focus,select:focus{border-color:var(--green);}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.chip-grid{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px;}
+.chip{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:7px 11px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#bbb;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.chip:active{border-color:var(--green);color:var(--green);}
+.result-box{background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--green);min-height:54px;word-break:break-all;display:none;margin-bottom:14px;line-height:1.7;}
+.result-box.show{display:block;animation:pop .25s ease;}
+.result-box.err{color:#f87171;}
+.btn-calc{background:linear-gradient(135deg,var(--green2),var(--green3));color:#fff;border:none;border-radius:12px;padding:15px;font-size:14px;font-weight:700;cursor:pointer;width:100%;box-shadow:0 4px 18px rgba(34,197,94,.28);transition:all .2s;margin-bottom:10px;}
+.btn-calc:active{opacity:.85;transform:scale(.98);}
+.btn-sec{background:var(--surface);border:1.5px solid var(--border);color:var(--text);border-radius:12px;padding:13px;font-size:13px;font-weight:700;cursor:pointer;width:100%;transition:all .2s;}
+/* CALC */
+.calc-display{background:var(--bg);border:1.5px solid var(--border);border-radius:14px;padding:18px 16px;text-align:right;margin-bottom:14px;min-height:80px;display:flex;flex-direction:column;justify-content:flex-end;}
+.calc-expr{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);min-height:18px;word-break:break-all;}
+.calc-val{font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:700;color:var(--text);word-break:break-all;}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.calc-btn{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:18px 0;font-size:17px;font-weight:700;color:var(--text);cursor:pointer;text-align:center;transition:all .15s;-webkit-tap-highlight-color:transparent;font-family:'Syne',sans-serif;}
+.calc-btn:active{transform:scale(.9);background:var(--surface2);}
+.calc-btn.op{color:var(--green);background:rgba(74,222,128,.07);}
+.calc-btn.eq{background:linear-gradient(135deg,var(--green2),var(--green3));color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(34,197,94,.3);}
+.calc-btn.clear{color:#f87171;}
+/* GRAFIK */
+.chart-wrap{background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px;height:240px;}
+/* TABS */
+.tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px;}
+.tab{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s;}
+.tab.active{border-color:var(--green);color:var(--green);background:rgba(74,222,128,.07);}
+/* STAT */
+.stat-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.stat-card{background:var(--surface2);border:1.5px solid var(--border);border-radius:12px;padding:14px;text-align:center;}
+.stat-val{font-size:18px;font-weight:800;color:var(--green);font-family:'JetBrains Mono',monospace;}
+.stat-lab{font-size:11px;color:var(--muted);margin-top:4px;}
+/* GAME */
+.game-score{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:14px;}
+.score-item{text-align:center;}
+.score-val{font-size:22px;font-weight:800;color:var(--green);}
+.score-lab{font-size:10px;color:var(--muted);letter-spacing:.5px;}
+.game-question{background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:20px;text-align:center;font-size:28px;font-weight:800;margin-bottom:14px;font-family:'JetBrains Mono',monospace;min-height:80px;display:flex;align-items:center;justify-content:center;}
+.answers-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.ans-btn{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:16px;font-size:18px;font-weight:700;font-family:'JetBrains Mono',monospace;cursor:pointer;text-align:center;transition:all .2s;}
+.ans-btn.correct{border-color:var(--green);background:rgba(74,222,128,.12);color:var(--green);}
+.ans-btn.wrong{border-color:#f87171;background:rgba(248,113,113,.1);color:#f87171;}
+.progress-bar{height:4px;background:var(--border);border-radius:4px;margin-bottom:12px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--green2),#a3e635);border-radius:4px;transition:width .4s;}
+.timer-bar{height:4px;background:var(--border);border-radius:4px;margin-bottom:10px;overflow:hidden;}
+.timer-fill{height:100%;background:var(--green);border-radius:4px;transition:width .1s linear;}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="home-hero">
+    <div class="home-logo">🧮</div>
+    <div class="home-title">MathSolver Pro</div>
+    <div class="home-sub">Matematik masalalar markazi</div>
+  </div>
+  <div class="modules-grid">
+    <div class="card c-green" onclick="go('tenglamalar')"><div class="hot-badge">HOT</div><div class="card-icon">x=y</div><div class="card-label">Tenglamalar</div></div>
+    <div class="card c-blue" onclick="go('grafik')"><div class="new-badge">NEW</div><div class="card-icon">📊</div><div class="card-label">Grafik</div></div>
+    <div class="card c-yellow" onclick="go('geometriya')"><div class="card-icon">📐</div><div class="card-label">Geometriya</div></div>
+    <div class="card c-purple" onclick="go('kombinatorika')"><div class="card-icon">🔢</div><div class="card-label">Kombinatorika</div></div>
+    <div class="card c-green" onclick="go('statistika')"><div class="card-icon">📈</div><div class="card-label">Statistika</div></div>
+    <div class="card c-red" onclick="go('birlik')"><div class="card-icon">🔄</div><div class="card-label">Birlik konvertori</div></div>
+    <div class="card c-yellow" onclick="go('foiz')"><div class="card-icon">💯</div><div class="card-label">Foiz hisoblash</div></div>
+    <div class="card c-pink" onclick="go('oyun')"><div class="new-badge">FUN</div><div class="card-icon">⏱️</div><div class="card-label">Matematik test</div></div>
+    <div class="card c-blue" onclick="go('soddalashtirish')"><div class="card-icon">±</div><div class="card-label">Soddalashtirish</div></div>
+    <div class="card c-purple" onclick="go('kalkulyator')"><div class="card-icon">🧮</div><div class="card-label">Kalkulyator</div></div>
+  </div>
+  <button class="btn-main" onclick="go('kalkulyator')">▶  HISOBLASHNI BOSHLASH</button>
+</div>
+
+<!-- KALKULYATOR -->
+<div class="screen" id="screen-kalkulyator">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">🧮 Kalkulyator</div></div>
+  <div class="inner-content">
+    <div class="calc-display"><div class="calc-expr" id="calc-expr"></div><div class="calc-val" id="calc-val">0</div></div>
+    <div class="calc-grid">
+      <div class="calc-btn clear" onclick="calcClear()">C</div>
+      <div class="calc-btn op" onclick="cOp('(')">(</div>
+      <div class="calc-btn op" onclick="cOp(')')">)</div>
+      <div class="calc-btn op" onclick="cOp('/')">÷</div>
+      <div class="calc-btn" onclick="cN('7')">7</div>
+      <div class="calc-btn" onclick="cN('8')">8</div>
+      <div class="calc-btn" onclick="cN('9')">9</div>
+      <div class="calc-btn op" onclick="cOp('*')">×</div>
+      <div class="calc-btn" onclick="cN('4')">4</div>
+      <div class="calc-btn" onclick="cN('5')">5</div>
+      <div class="calc-btn" onclick="cN('6')">6</div>
+      <div class="calc-btn op" onclick="cOp('-')">−</div>
+      <div class="calc-btn" onclick="cN('1')">1</div>
+      <div class="calc-btn" onclick="cN('2')">2</div>
+      <div class="calc-btn" onclick="cN('3')">3</div>
+      <div class="calc-btn op" onclick="cOp('+')">+</div>
+      <div class="calc-btn op" onclick="cOp('**')" style="font-size:13px">xⁿ</div>
+      <div class="calc-btn" onclick="cN('0')" style="grid-column:span 2">0</div>
+      <div class="calc-btn" onclick="cDot()">.</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+      <div class="calc-btn op" onclick="cBack()">⌫</div>
+      <div class="calc-btn eq" onclick="cEq()">=</div>
+    </div>
+    <div style="margin-top:10px;">
+      <div class="chip-grid">
+        <div class="chip" onclick="cOp('Math.sqrt(')">√x</div>
+        <div class="chip" onclick="cOp('Math.sin(')">sin</div>
+        <div class="chip" onclick="cOp('Math.cos(')">cos</div>
+        <div class="chip" onclick="cOp('Math.tan(')">tan</div>
+        <div class="chip" onclick="cOp('Math.log(')">ln</div>
+        <div class="chip" onclick="cN(String(Math.PI.toFixed(7)))">π</div>
+        <div class="chip" onclick="cN(String(Math.E.toFixed(7)))">e</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TENGLAMALAR -->
+<div class="screen" id="screen-tenglamalar">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">x=y Tenglamalar</div></div>
+  <div class="inner-content">
+    <label>ax² + bx + c = 0</label>
+    <div class="row3">
+      <input id="q-a" type="number" placeholder="a"/>
+      <input id="q-b" type="number" placeholder="b"/>
+      <input id="q-c" type="number" placeholder="c"/>
+    </div>
+    <div class="chip-grid">
+      <div class="chip" onclick="fillQ(1,-5,6)">x²-5x+6</div>
+      <div class="chip" onclick="fillQ(1,0,-9)">x²-9</div>
+      <div class="chip" onclick="fillQ(2,-3,1)">2x²-3x+1</div>
+      <div class="chip" onclick="fillQ(1,2,5)">x²+2x+5</div>
+    </div>
+    <div class="result-box" id="teng-res"></div>
+    <button class="btn-calc" onclick="solveTeng()">Yechish</button>
+  </div>
+</div>
+
+<!-- GRAFIK -->
+<div class="screen" id="screen-grafik">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">📊 Grafik</div></div>
+  <div class="inner-content">
+    <label>f(x) funksiyasini kiriting:</label>
+    <input id="graf-fn" type="text" placeholder="masalan: x*x - 2*x + 1"/>
+    <div class="chip-grid">
+      <div class="chip" onclick="setGraf('x*x')">x²</div>
+      <div class="chip" onclick="setGraf('x*x*x')">x³</div>
+      <div class="chip" onclick="setGraf('Math.sin(x)')">sin(x)</div>
+      <div class="chip" onclick="setGraf('Math.cos(x)')">cos(x)</div>
+      <div class="chip" onclick="setGraf('Math.sqrt(Math.abs(x))')">√|x|</div>
+      <div class="chip" onclick="setGraf('1/x')">1/x</div>
+      <div class="chip" onclick="setGraf('Math.abs(x)')">|x|</div>
+      <div class="chip" onclick="setGraf('Math.exp(x/3)')">eˣ</div>
+    </div>
+    <div class="row2" style="margin-bottom:12px;">
+      <div><label>x min</label><input id="graf-xmin" type="number" value="-10" style="margin-bottom:0"/></div>
+      <div><label>x max</label><input id="graf-xmax" type="number" value="10" style="margin-bottom:0"/></div>
+    </div>
+    <button class="btn-calc" onclick="drawGraf()" style="margin-bottom:14px;">Grafik chizish</button>
+    <div class="chart-wrap"><canvas id="myChart"></canvas></div>
+  </div>
+</div>
+
+<!-- GEOMETRIYA -->
+<div class="screen" id="screen-geometriya">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">📐 Geometriya</div></div>
+  <div class="inner-content">
+    <div class="tabs">
+      <div class="tab active" onclick="geoTab(this,'doira')">Doira</div>
+      <div class="tab" onclick="geoTab(this,'tort')">To\'rtburchak</div>
+      <div class="tab" onclick="geoTab(this,'uch')">Uchburchak</div>
+      <div class="tab" onclick="geoTab(this,'shar')">Shar</div>
+      <div class="tab" onclick="geoTab(this,'silindr')">Silindr</div>
+      <div class="tab" onclick="geoTab(this,'konus')">Konus</div>
+    </div>
+    <div id="geo-content"></div>
+    <div class="result-box" id="geo-res"></div>
+    <button class="btn-calc" onclick="solveGeo()">Hisoblash</button>
+  </div>
+</div>
+
+<!-- KOMBINATORIKA -->
+<div class="screen" id="screen-kombinatorika">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">🔢 Kombinatorika</div></div>
+  <div class="inner-content">
+    <div class="tabs">
+      <div class="tab active" onclick="kombTab(this,'c')">C(n,k) — Kombinatsiya</div>
+      <div class="tab" onclick="kombTab(this,'p')">P(n) — Permutatsiya</div>
+      <div class="tab" onclick="kombTab(this,'a')">A(n,k) — Joylashma</div>
+    </div>
+    <div id="komb-content"></div>
+    <div class="result-box" id="komb-res"></div>
+    <button class="btn-calc" onclick="solveKomb()">Hisoblash</button>
+  </div>
+</div>
+
+<!-- STATISTIKA -->
+<div class="screen" id="screen-statistika">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">📈 Statistika</div></div>
+  <div class="inner-content">
+    <label>Sonlarni vergul bilan kiriting:</label>
+    <input id="stat-input" type="text" placeholder="masalan: 4, 8, 15, 16, 23, 42"/>
+    <div class="chip-grid">
+      <div class="chip" onclick="document.getElementById('stat-input').value='2,4,4,4,5,5,7,9'">Namuna 1</div>
+      <div class="chip" onclick="document.getElementById('stat-input').value='10,20,30,40,50'">Namuna 2</div>
+      <div class="chip" onclick="document.getElementById('stat-input').value='1,2,3,4,5,6,7,8,9,10'">1..10</div>
+    </div>
+    <div class="stat-cards" id="stat-cards" style="display:none">
+      <div class="stat-card"><div class="stat-val" id="s-mean">—</div><div class="stat-lab">O'rtacha</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-med">—</div><div class="stat-lab">Mediana</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-disp">—</div><div class="stat-lab">Dispersiya</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-std">—</div><div class="stat-lab">Std. og'ish</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-min">—</div><div class="stat-lab">Min</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-max">—</div><div class="stat-lab">Max</div></div>
+    </div>
+    <button class="btn-calc" onclick="solveStat()">Hisoblash</button>
+  </div>
+</div>
+
+<!-- BIRLIK -->
+<div class="screen" id="screen-birlik">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">🔄 Birlik konvertori</div></div>
+  <div class="inner-content">
+    <label>Kategoriya:</label>
+    <select id="conv-cat" onchange="updateConvUnits()">
+      <option value="uzunlik">📏 Uzunlik</option>
+      <option value="massa">⚖️ Massa</option>
+      <option value="harorat">🌡️ Harorat</option>
+      <option value="maydon">📐 Maydon</option>
+      <option value="tezlik">🚀 Tezlik</option>
+      <option value="vaqt">⏱️ Vaqt</option>
+    </select>
+    <label>Qiymat:</label>
+    <input id="conv-val" type="number" placeholder="Sonni kiriting" oninput="solveConv()"/>
+    <div class="row2">
+      <div><label>Dan:</label><select id="conv-from" onchange="solveConv()"></select></div>
+      <div><label>Ga:</label><select id="conv-to" onchange="solveConv()"></select></div>
+    </div>
+    <div class="result-box" id="conv-res"></div>
+  </div>
+</div>
+
+<!-- FOIZ -->
+<div class="screen" id="screen-foiz">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">💯 Foiz hisoblash</div></div>
+  <div class="inner-content">
+    <div class="tabs">
+      <div class="tab active" onclick="foizTab(this,'asosiy')">Asosiy</div>
+      <div class="tab" onclick="foizTab(this,'farq')">O'sish/kamayish</div>
+      <div class="tab" onclick="foizTab(this,'topish')">% topish</div>
+    </div>
+    <div id="foiz-content"></div>
+    <div class="result-box" id="foiz-res"></div>
+    <button class="btn-calc" onclick="solveFoiz()">Hisoblash</button>
+  </div>
+</div>
+
+<!-- SODDALASHTIRISH -->
+<div class="screen" id="screen-soddalashtirish">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">± Soddalashtirish</div></div>
+  <div class="inner-content">
+    <label>Matematik ifodani kiriting:</label>
+    <input id="sodd-input" type="text" placeholder="masalan: 2**8 + Math.sqrt(144)"/>
+    <div class="chip-grid">
+      <div class="chip" onclick="si('2**10')">2¹⁰</div>
+      <div class="chip" onclick="si('Math.sqrt(256)')">√256</div>
+      <div class="chip" onclick="si('(100-32)*5/9')">(100-32)×5/9</div>
+      <div class="chip" onclick="si('Math.sin(Math.PI/2)')">sin(π/2)</div>
+      <div class="chip" onclick="si('Math.log(Math.E)')">ln(e)</div>
+      <div class="chip" onclick="si('Math.PI*5**2')">π·5²</div>
+    </div>
+    <div class="result-box" id="sodd-res"></div>
+    <button class="btn-calc" onclick="calcSodd()">Hisoblash</button>
+  </div>
+</div>
+
+<!-- O'YIN -->
+<div class="screen" id="screen-oyun">
+  <div class="navbar"><div class="back-btn" onclick="gameStop()">←</div><div class="nav-title">⏱️ Matematik Test</div></div>
+  <div class="inner-content">
+    <div class="game-score">
+      <div class="score-item"><div class="score-val" id="g-score">0</div><div class="score-lab">BALL</div></div>
+      <div class="score-item"><div class="score-val" id="g-q">1/10</div><div class="score-lab">SAVOL</div></div>
+      <div class="score-item"><div class="score-val" id="g-streak" style="color:var(--yellow)">0🔥</div><div class="score-lab">KETMA-KET</div></div>
+    </div>
+    <div class="timer-bar"><div class="timer-fill" id="timer-fill" style="width:100%"></div></div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:10%"></div></div>
+    <div class="game-question" id="game-q">Tayyor bo'ling...</div>
+    <div class="answers-grid" id="answers"></div>
+    <button class="btn-sec" onclick="startGame()" id="game-restart" style="display:none">🔄 Qayta o'ynash</button>
+  </div>
+</div>
+
+<script>
+// ── NAV ──
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='oyun') startGame();
+  if(id==='geometriya') geoTab(document.querySelector('#screen-geometriya .tab'),'doira');
+  if(id==='birlik') updateConvUnits();
+  if(id==='foiz') foizTab(document.querySelector('#screen-foiz .tab'),'asosiy');
+  if(id==='kombinatorika') kombTab(document.querySelector('#screen-kombinatorika .tab'),'c');
+}
+function goHome(){ clearInterval(tInt); go('home'); }
+
+function showRes(id,html,err){
+  const el=document.getElementById(id);
+  el.innerHTML=html; el.className='result-box show'+(err?' err':'');
+}
+
+// ── CALC ──
+let ce='',ch='';
+function cN(n){ce+=n;updCalc();}
+function cOp(o){ce+=o;updCalc();}
+function cDot(){if(!ce.endsWith('.'))ce+='.';updCalc();}
+function calcClear(){ce='';ch='';updCalc();}
+function cBack(){ce=ce.slice(0,-1);updCalc();}
+function updCalc(){
+  document.getElementById('calc-expr').textContent=ch;
+  document.getElementById('calc-val').textContent=ce||'0';
+}
+function cEq(){
+  if(!ce)return;
+  try{
+    const r=Function('"use strict";return('+ce+')')();
+    ch=ce+' =';
+    ce=String(Math.round(r*1e10)/1e10);
+    updCalc();
+  }catch{document.getElementById('calc-val').textContent='Xato!';}
+}
+
+// ── TENGLAMALAR ──
+function fillQ(a,b,c){document.getElementById('q-a').value=a;document.getElementById('q-b').value=b;document.getElementById('q-c').value=c;}
+function solveTeng(){
+  const a=+document.getElementById('q-a').value,b=+document.getElementById('q-b').value,c=+document.getElementById('q-c').value;
+  if([a,b,c].some(isNaN)){showRes('teng-res','❌ Barcha maydonlarni to\'ldiring!',1);return;}
+  if(a===0){showRes('teng-res','❌ a ≠ 0 bo\'lishi kerak!',1);return;}
+  const D=b*b-4*a*c;
+  let html=`<b>${a}x² ${b>=0?'+':''}${b}x ${c>=0?'+':''}${c} = 0</b><br>D = ${D.toFixed(2)}<br><br>`;
+  if(D>0){const x1=((-b+Math.sqrt(D))/(2*a)).toFixed(4),x2=((-b-Math.sqrt(D))/(2*a)).toFixed(4);html+=`✅ x₁ = <b>${x1}</b><br>✅ x₂ = <b>${x2}</b>`;}
+  else if(D===0){html+=`✅ x = <b>${(-b/(2*a)).toFixed(4)}</b>`;}
+  else html+=`❌ Haqiqiy yechim yo'q`;
+  showRes('teng-res',html,D<0);
+}
+
+// ── GRAFIK ──
+let gChart=null;
+function setGraf(v){document.getElementById('graf-fn').value=v;}
+function drawGraf(){
+  const fn=document.getElementById('graf-fn').value.trim();
+  if(!fn){return;}
+  const xmin=+document.getElementById('graf-xmin').value||-10;
+  const xmax=+document.getElementById('graf-xmax').value||10;
+  const step=(xmax-xmin)/200;
+  const xs=[],ys=[];
+  for(let x=xmin;x<=xmax;x+=step){
+    try{const y=Function('"use strict";var x='+x+';return('+fn+')')();xs.push(+x.toFixed(3));ys.push(isFinite(y)&&Math.abs(y)<1e6?+y.toFixed(4):null);}
+    catch{xs.push(+x.toFixed(3));ys.push(null);}
+  }
+  if(gChart)gChart.destroy();
+  gChart=new Chart(document.getElementById('myChart').getContext('2d'),{
+    type:'line',
+    data:{labels:xs,datasets:[{label:'f(x)',data:ys,borderColor:'#4ade80',borderWidth:2,pointRadius:0,tension:0.1,fill:false,spanGaps:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#555',font:{size:11}}}},
+      scales:{x:{ticks:{color:'#444',maxTicksLimit:7,font:{size:10}},grid:{color:'#1e1e1e'}},y:{ticks:{color:'#444',font:{size:10}},grid:{color:'#1e1e1e'}}}}
+  });
+}
+
+// ── GEOMETRIYA ──
+let geoShape='doira';
+const geoForms={
+  doira:'<label>Radius (r):</label><input id="g1" type="number" placeholder="r"/>',
+  tort:'<label>a va b tomonlari:</label><div class="row2"><input id="g1" type="number" placeholder="a"/><input id="g2" type="number" placeholder="b"/></div>',
+  uch:'<label>Asos va balandlik:</label><div class="row2"><input id="g1" type="number" placeholder="asos"/><input id="g2" type="number" placeholder="balandlik"/></div>',
+  shar:'<label>Radius (r):</label><input id="g1" type="number" placeholder="r"/>',
+  silindr:'<label>r va h:</label><div class="row2"><input id="g1" type="number" placeholder="r"/><input id="g2" type="number" placeholder="h"/></div>',
+  konus:'<label>r va h:</label><div class="row2"><input id="g1" type="number" placeholder="r"/><input id="g2" type="number" placeholder="h"/></div>',
+};
+function geoTab(el,shape){
+  geoShape=shape;
+  document.querySelectorAll('#screen-geometriya .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('geo-content').innerHTML=geoForms[shape];
+  document.getElementById('geo-res').className='result-box';
+}
+function solveGeo(){
+  const g1=+document.getElementById('g1')?.value||0;
+  const g2=+document.getElementById('g2')?.value||0;
+  let html='';
+  const pi=Math.PI;
+  if(geoShape==='doira'){if(!g1){showRes('geo-res','❌ Radius kiriting!',1);return;}html=`Yuza = πr² = <b>${(pi*g1*g1).toFixed(4)}</b><br>Perimetr = 2πr = <b>${(2*pi*g1).toFixed(4)}</b>`;}
+  else if(geoShape==='tort'){if(!g1||!g2){showRes('geo-res','❌ a va b kiriting!',1);return;}html=`Yuza = ${g1}×${g2} = <b>${(g1*g2).toFixed(4)}</b><br>Perimetr = <b>${(2*(g1+g2)).toFixed(4)}</b><br>Diagonal = <b>${Math.sqrt(g1*g1+g2*g2).toFixed(4)}</b>`;}
+  else if(geoShape==='uch'){if(!g1||!g2){showRes('geo-res','❌ Asos va balandlik kiriting!',1);return;}html=`Yuza = a·h/2 = <b>${(g1*g2/2).toFixed(4)}</b>`;}
+  else if(geoShape==='shar'){if(!g1){showRes('geo-res','❌ Radius kiriting!',1);return;}html=`Hajm = 4/3·πr³ = <b>${(4/3*pi*g1**3).toFixed(4)}</b><br>Yuza = 4πr² = <b>${(4*pi*g1*g1).toFixed(4)}</b>`;}
+  else if(geoShape==='silindr'){if(!g1||!g2){showRes('geo-res','❌ r va h kiriting!',1);return;}html=`Hajm = πr²h = <b>${(pi*g1*g1*g2).toFixed(4)}</b><br>Yon yuza = 2πrh = <b>${(2*pi*g1*g2).toFixed(4)}</b>`;}
+  else if(geoShape==='konus'){if(!g1||!g2){showRes('geo-res','❌ r va h kiriting!',1);return;}const l=Math.sqrt(g1*g1+g2*g2);html=`Hajm = πr²h/3 = <b>${(pi*g1*g1*g2/3).toFixed(4)}</b><br>Yon yuza = πrl = <b>${(pi*g1*l).toFixed(4)}</b>`;}
+  showRes('geo-res',html);
+}
+
+// ── KOMBINATORIKA ──
+let kombType='c';
+function fact(n){if(n<=1)return 1;let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+function kombTab(el,t){
+  kombType=t;
+  document.querySelectorAll('#screen-kombinatorika .tab').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('komb-content').innerHTML=
+    t==='p'?'<label>n qiymatini kiriting:</label><input id="k-n" type="number" placeholder="n" min="0"/>':
+    '<label>n va k qiymatlarini kiriting:</label><div class="row2"><input id="k-n" type="number" placeholder="n" min="0"/><input id="k-k" type="number" placeholder="k" min="0"/></div>';
+  document.getElementById('komb-res').className='result-box';
+}
+function solveKomb(){
+  const n=+document.getElementById('k-n').value;
+  const k=+document.getElementById('k-k')?.value||0;
+  if(n<0||n>20){showRes('komb-res','❌ 0 ≤ n ≤ 20 bo\'lsin!',1);return;}
+  if(kombType==='p'){showRes('komb-res',`P(${n}) = ${n}! = <b style="font-size:20px">${fact(n)}</b>`);}
+  else if(kombType==='c'){if(k>n){showRes('komb-res','❌ k ≤ n bo\'lsin!',1);return;}showRes('komb-res',`C(${n},${k}) = <b style="font-size:20px">${fact(n)/(fact(k)*fact(n-k))}</b>`);}
+  else{if(k>n){showRes('komb-res','❌ k ≤ n bo\'lsin!',1);return;}showRes('komb-res',`A(${n},${k}) = <b style="font-size:20px">${fact(n)/fact(n-k)}</b>`);}
+}
+
+// ── STATISTIKA ──
+function solveStat(){
+  const nums=document.getElementById('stat-input').value.split(/[,;\s]+/).map(Number).filter(n=>!isNaN(n));
+  if(nums.length<2){return;}
+  const n=nums.length,mean=nums.reduce((a,b)=>a+b,0)/n;
+  const sorted=[...nums].sort((a,b)=>a-b);
+  const med=n%2===0?(sorted[n/2-1]+sorted[n/2])/2:sorted[Math.floor(n/2)];
+  const disp=nums.reduce((a,b)=>a+(b-mean)**2,0)/n;
+  document.getElementById('s-mean').textContent=mean.toFixed(3);
+  document.getElementById('s-med').textContent=med.toFixed(3);
+  document.getElementById('s-disp').textContent=disp.toFixed(3);
+  document.getElementById('s-std').textContent=Math.sqrt(disp).toFixed(3);
+  document.getElementById('s-min').textContent=sorted[0];
+  document.getElementById('s-max').textContent=sorted[n-1];
+  document.getElementById('stat-cards').style.display='grid';
+}
+
+// ── BIRLIK ──
+const convD={
+  uzunlik:{u:['km','m','cm','mm','dyuym','fut'],b:{km:1000,m:1,cm:.01,mm:.001,dyuym:.0254,fut:.3048}},
+  massa:{u:['tonna','kg','g','mg','funt'],b:{tonna:1000,kg:1,g:.001,mg:1e-6,funt:.453592}},
+  harorat:{u:['Celsius','Fahrenheit','Kelvin'],b:{}},
+  maydon:{u:['km²','m²','cm²','mm²','ga'],b:{'km²':1e6,'m²':1,'cm²':.0001,'mm²':1e-6,ga:4046.86}},
+  tezlik:{u:['m/s','km/soat','mil/soat'],b:{'m/s':1,'km/soat':1/3.6,'mil/soat':0.44704}},
+  vaqt:{u:['yil','oy','kun','soat','daqiqa','soniya'],b:{yil:31536000,oy:2592000,kun:86400,soat:3600,daqiqa:60,soniya:1}},
+};
+function updateConvUnits(){
+  const cat=document.getElementById('conv-cat').value;
+  const d=convD[cat];
+  ['conv-from','conv-to'].forEach((id,i)=>{
+    document.getElementById(id).innerHTML=d.u.map((u,j)=>`<option ${j===i?'selected':''}>${u}</option>`).join('');
+  });
+  solveConv();
+}
+function solveConv(){
+  const cat=document.getElementById('conv-cat').value;
+  const val=+document.getElementById('conv-val').value;
+  const from=document.getElementById('conv-from').value;
+  const to=document.getElementById('conv-to').value;
+  if(!val&&val!==0)return;
+  let r;
+  if(cat==='harorat'){
+    let c=from==='Celsius'?val:from==='Fahrenheit'?(val-32)*5/9:val-273.15;
+    r=to==='Celsius'?c:to==='Fahrenheit'?c*9/5+32:c+273.15;
+  }else{r=val*convD[cat].b[from]/convD[cat].b[to];}
+  showRes('conv-res',`<b>${val} ${from}</b> = <span style="color:var(--green);font-size:22px;font-weight:800">${+r.toFixed(6)}</span> <b>${to}</b>`);
+}
+
+// ── FOIZ ──
+let foizType='asosiy';
+const foizF={
+  asosiy:'<label>Son va foiz:</label><div class="row2"><input id="f1" type="number" placeholder="Son"/><input id="f2" type="number" placeholder="Foiz %"/></div>',
+  farq:'<label>Eski va yangi qiymat:</label><div class="row2"><input id="f1" type="number" placeholder="Eski"/><input id="f2" type="number" placeholder="Yangi"/></div>',
+  topish:'<label>Qism va butun:</label><div class="row2"><input id="f1" type="number" placeholder="Qism"/><input id="f2" type="number" placeholder="Butun"/></div>',
+};
+function foizTab(el,t){
+  foizType=t;
+  document.querySelectorAll('#screen-foiz .tab').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('foiz-content').innerHTML=foizF[t];
+  document.getElementById('foiz-res').className='result-box';
+}
+function solveFoiz(){
+  const f1=+document.getElementById('f1').value,f2=+document.getElementById('f2').value;
+  if(foizType==='asosiy')showRes('foiz-res',`${f2}% dan ${f1} = <b style="font-size:22px">${(f1*f2/100).toFixed(4)}</b>`);
+  else if(foizType==='farq'){if(!f1){showRes('foiz-res','❌ Eski qiymat 0 bo\'lmasligi kerak!',1);return;}const r=((f2-f1)/Math.abs(f1)*100);showRes('foiz-res',`${r>=0?'📈 O\'sdi':'📉 Kamaydi'}: <b style="font-size:22px">${Math.abs(r).toFixed(2)}%</b>`);}
+  else{if(!f2){showRes('foiz-res','❌ Butun 0 bo\'lmasligi kerak!',1);return;}showRes('foiz-res',`${f1} / ${f2} = <b style="font-size:22px">${(f1/f2*100).toFixed(4)}%</b>`);}
+}
+
+// ── SODDALASHTIRISH ──
+function si(v){document.getElementById('sodd-input').value=v;}
+function calcSodd(){
+  const expr=document.getElementById('sodd-input').value.trim();
+  if(!expr)return;
+  try{const r=Function('"use strict";return('+expr+')')();showRes('sodd-res',`✅ Natija: <span style="color:var(--green);font-size:22px;font-weight:800">${Math.round(r*1e8)/1e8}</span>`);}
+  catch{showRes('sodd-res','❌ Noto\'g\'ri ifoda!',1);}
+}
+
+// ── O'YIN ──
+let gScore=0,gQ=0,gStreak=0,tInt=null,canAns=true;
+function gameStop(){clearInterval(tInt);goHome();}
+function randInt(max){return Math.floor(Math.random()*max)+1;}
+function startGame(){
+  gScore=0;gQ=0;gStreak=0;canAns=true;
+  document.getElementById('game-restart').style.display='none';
+  nextQ();
+}
+function updGame(){
+  document.getElementById('g-score').textContent=gScore;
+  document.getElementById('g-q').textContent=gQ+'/10';
+  document.getElementById('g-streak').textContent=gStreak+'🔥';
+  document.getElementById('prog-fill').style.width=(gQ/10*100)+'%';
+}
+function nextQ(){
+  if(gQ>=10){endGame();return;}
+  clearInterval(tInt);canAns=true;
+  const ops=['+','-','×'];
+  const op=ops[Math.floor(Math.random()*ops.length)];
+  let a=randInt(20),b=randInt(20),correct,q;
+  if(op==='+'){correct=a+b;q=`${a} + ${b} = ?`;}
+  else if(op==='-'){b=Math.min(b,a);correct=a-b;q=`${a} − ${b} = ?`;}
+  else{a=randInt(12);b=randInt(12);correct=a*b;q=`${a} × ${b} = ?`;}
+  document.getElementById('game-q').textContent=q;
+  const opts=new Set([correct]);
+  while(opts.size<4){const w=correct+Math.floor(Math.random()*13-6);if(w!==correct&&w>=0)opts.add(w);}
+  const ans=document.getElementById('answers');
+  ans.innerHTML='';
+  [...opts].sort(()=>Math.random()-.5).forEach(o=>{
+    const b2=document.createElement('div');
+    b2.className='ans-btn';b2.textContent=o;
+    b2.onclick=()=>ansClick(b2,o,correct);
+    ans.appendChild(b2);
+  });
+  let t=10;
+  document.getElementById('timer-fill').style.width='100%';
+  tInt=setInterval(()=>{t-=.1;document.getElementById('timer-fill').style.width=(t/10*100)+'%';if(t<=0){clearInterval(tInt);if(canAns){canAns=false;gStreak=0;updGame();setTimeout(()=>{gQ++;updGame();nextQ();},900);}}},100);
+}
+function ansClick(btn,chosen,correct){
+  if(!canAns)return;canAns=false;clearInterval(tInt);
+  if(chosen===correct){btn.classList.add('correct');gScore+=10+(gStreak>0?gStreak*2:0);gStreak++;}
+  else{btn.classList.add('wrong');document.querySelectorAll('.ans-btn').forEach(b=>{if(+b.textContent===correct)b.classList.add('correct');});gStreak=0;}
+  gQ++;updGame();setTimeout(nextQ,900);
+}
+function endGame(){
+  clearInterval(tInt);
+  document.getElementById('game-q').textContent=`🏆 ${gScore} ball!`;
+  document.getElementById('answers').innerHTML=`<div style="grid-column:span 2;text-align:center;padding:16px;font-size:13px;color:var(--muted)">${gScore>=80?'🔥 Ajoyib!':gScore>=50?'👍 Yaxshi!':'💪 Mashq qiling!'}</div>`;
+  document.getElementById('game-restart').style.display='block';
+}
+
+// ── INIT ──
+updateConvUnits();
+if(window.Telegram?.WebApp){Telegram.WebApp.expand();Telegram.WebApp.setHeaderColor('#0f0f0f');Telegram.WebApp.setBackgroundColor('#0f0f0f');}
+</script>
+</body>
+</html>
